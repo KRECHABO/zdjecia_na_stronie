@@ -54,18 +54,18 @@
             font-size: 0.875rem;
         }
 
-        /* UKŁAD GŁÓWNY Z PASKIEM BOCZNYM */
+        /* UKŁAD GŁÓWNY */
         .layout-container {
             display: flex;
             gap: 2rem;
-            max-width: 1450px;
+            max-width: 1400px;
             margin: 0 auto;
             align-items: flex-start;
         }
 
-        /* PASEK BOCZNY - KAFELKI */
+        /* PASEK BOCZNY - MAX 10 KAFELKÓW */
         .sidebar {
-            width: 300px;
+            width: 290px;
             flex-shrink: 0;
             background-color: var(--sidebar-bg);
             border: 1px solid var(--border-color);
@@ -73,9 +73,6 @@
             padding: 1rem;
             position: sticky;
             top: 1.5rem;
-            max-height: calc(100vh - 3rem);
-            display: flex;
-            flex-direction: column;
         }
 
         .sidebar-header {
@@ -90,42 +87,23 @@
         .sidebar-header h3 {
             font-size: 1rem;
             font-weight: 600;
-            color: var(--text-color);
         }
 
-        .sidebar-count {
+        .sidebar-range {
             font-size: 0.8rem;
             color: #94a3b8;
         }
 
         .thumbs-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 0.5rem;
-            overflow-y: auto;
-            padding-right: 4px;
-        }
-
-        /* Stylizacja paska przewijania w panelu bocznym */
-        .thumbs-grid::-webkit-scrollbar {
-            width: 6px;
-        }
-        .thumbs-grid::-webkit-scrollbar-track {
-            background: var(--bg-color);
-            border-radius: 4px;
-        }
-        .thumbs-grid::-webkit-scrollbar-thumb {
-            background: var(--border-color);
-            border-radius: 4px;
-        }
-        .thumbs-grid::-webkit-scrollbar-thumb:hover {
-            background: var(--accent-color);
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.6rem;
         }
 
         .thumb-tile {
             position: relative;
-            aspect-ratio: 1 / 1;
-            border-radius: 6px;
+            aspect-ratio: 4 / 3;
+            border-radius: 8px;
             overflow: hidden;
             cursor: pointer;
             border: 2px solid transparent;
@@ -134,13 +112,13 @@
         }
 
         .thumb-tile:hover {
-            transform: scale(1.04);
-            border-color: rgba(56, 189, 248, 0.5);
+            transform: translateY(-2px);
+            border-color: rgba(56, 189, 248, 0.6);
         }
 
-        .thumb-tile.active-page {
+        .thumb-tile.selected {
             border-color: var(--accent-color);
-            box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
         }
 
         .thumb-tile img {
@@ -152,13 +130,47 @@
 
         .thumb-number {
             position: absolute;
-            bottom: 2px;
-            right: 2px;
-            background: rgba(15, 23, 42, 0.8);
+            bottom: 4px;
+            left: 4px;
+            background: rgba(15, 23, 42, 0.85);
             color: #f8fafc;
-            font-size: 0.65rem;
-            padding: 1px 4px;
-            border-radius: 3px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin-top: 0.85rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .sidebar-btn {
+            flex: 1;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 0.4rem 0.6rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .sidebar-btn:hover:not(:disabled) {
+            background-color: var(--accent-color);
+            color: #0f172a;
+            border-color: var(--accent-color);
+        }
+
+        .sidebar-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
         }
 
         /* SEKCJA GŁÓWNA GALERII */
@@ -167,7 +179,6 @@
             min-width: 0;
         }
 
-        /* PAGINACJA / ODŚWIEŻANIE STRONY */
         .pagination-bar {
             display: flex;
             justify-content: space-between;
@@ -234,7 +245,7 @@
             display: flex;
             flex-direction: column;
             border: 1px solid var(--border-color);
-            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.3s ease;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.25s ease;
         }
 
         .photo-card:hover {
@@ -242,9 +253,9 @@
             box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
         }
 
-        .photo-card.highlight {
+        .photo-card.selected-photo {
             border-color: var(--accent-color);
-            box-shadow: 0 0 15px rgba(56, 189, 248, 0.35);
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
         }
 
         .photo-card img {
@@ -298,7 +309,6 @@
             font-size: 0.875rem;
         }
 
-        /* RESPONSYWNOŚĆ */
         @media (max-width: 960px) {
             .layout-container {
                 flex-direction: column;
@@ -306,16 +316,18 @@
             .sidebar {
                 width: 100%;
                 position: static;
-                max-height: 260px;
             }
             .thumbs-grid {
-                grid-template-columns: repeat(auto-fill, minmax(65px, 1fr));
+                grid-template-columns: repeat(5, 1fr);
             }
         }
 
         @media (max-width: 640px) {
             .gallery-grid {
                 grid-template-columns: 1fr;
+            }
+            .thumbs-grid {
+                grid-template-columns: repeat(2, 1fr);
             }
         }
     </style>
@@ -329,16 +341,22 @@
 </header>
 
 <div class="layout-container">
-    <!-- PASEK BOCZNY Z KAFELKAMI -->
+    <!-- PASEK BOCZNY - MAX 10 KAFELKÓW -->
     <aside class="sidebar">
         <div class="sidebar-header">
-            <h3>Podgląd (Kafelki)</h3>
-            <span class="sidebar-count" id="total-count">0 zdjęć</span>
+            <h3>Podgląd (max 10)</h3>
+            <span class="sidebar-range" id="thumbs-range">1–10</span>
         </div>
+
         <div class="thumbs-grid" id="thumbs-grid"></div>
+
+        <div class="sidebar-nav">
+            <button class="sidebar-btn" id="thumbs-prev" onclick="changeThumbBatch(-1)">&laquo; Poprz. 10</button>
+            <button class="sidebar-btn" id="thumbs-next" onclick="changeThumbBatch(1)">Nast. 10 &raquo;</button>
+        </div>
     </aside>
 
-    <!-- GŁÓWNA ZAWARTOŚĆ (4 ZDJĘCIA NA STRONĘ) -->
+    <!-- GŁÓWNA ZAWARTOŚĆ - 4 ZDJĘCIA NA STRONĘ -->
     <div class="gallery-section">
         <div class="pagination-bar">
             <span class="page-info" id="page-info-top">Strona 1 z 1</span>
@@ -348,9 +366,7 @@
             </div>
         </div>
 
-        <main class="gallery-grid" id="gallery-grid">
-            <!-- Tutaj dynamicznie wczytują się po 4 zdjęcia -->
-        </main>
+        <main class="gallery-grid" id="gallery-grid"></main>
 
         <div class="pagination-bar bottom">
             <span class="page-info" id="page-info-bottom">Strona 1 z 1</span>
@@ -366,7 +382,7 @@
     <p>&copy; 2026 Twoje Imię / Nazwa Projektu. Wszystkie prawa zastrzeżone.</p>
 </footer>
 
-<!-- UKRYTA BAZA DANYCH TWOICH ZDJĘĆ (Nie ładuje obrazów dopóki nie są potrzebne) -->
+<!-- DANE ZDJĘĆ (bez ładowania obrazków w tle) -->
 <template id="raw-photos-data">
     <div data-src="zdjecia/Zrzut ekranu 2026-07-30 014346.png" data-title="Górski krajobraz" data-meta="JPG • 24 MB" data-dl="gorski-krajobraz.jpg"></div>
     <div data-src="zdjecia/Zrzut ekranu 2026-07-17 174133.png" data-title="Złota godzina" data-meta="JPG • 18 MB" data-dl="zlota-godzina.jpg"></div>
@@ -582,62 +598,81 @@
 </template>
 
 <script>
-    const ITEMS_PER_PAGE = 4; // Limit 4 zdjęć na stronę dla szybkiego ładowania
-    let currentPage = 1;
-    let photos = [];
+    const PHOTOS_PER_PAGE = 4;  // 4 zdjęcia na stronę
+    const THUMBS_PER_BATCH = 10; // Maksymalnie 10 kafelków w podglądzie
 
-    // Pobranie listy zdjęć z szablonu
+    let photos = [];
+    let currentPage = 1;
+    let currentThumbBatch = 1;
+    let selectedPhotoIndex = 0;
+
     function initGallery() {
         const template = document.getElementById('raw-photos-data');
         const items = template.content.querySelectorAll('div');
 
         photos = Array.from(items).map((el, index) => ({
-            index: index,
+            index,
             src: el.dataset.src,
             title: el.dataset.title,
             meta: el.dataset.meta,
             dl: el.dataset.dl
         }));
 
-        document.getElementById('total-count').textContent = `${photos.length} zdjęć`;
-        renderSidebar();
+        renderThumbs();
         renderPage(1);
     }
 
-    // Generowanie kafelków w pasku bocznym
-    function renderSidebar() {
+    // Renderuje wyłącznie maksymalnie 10 kafelków dla aktualnej paczki
+    function renderThumbs() {
+        const totalBatches = Math.ceil(photos.length / THUMBS_PER_BATCH);
+        if (currentThumbBatch < 1) currentThumbBatch = 1;
+        if (currentThumbBatch > totalBatches) currentThumbBatch = totalBatches;
+
+        const startIdx = (currentThumbBatch - 1) * THUMBS_PER_BATCH;
+        const endIdx = Math.min(startIdx + THUMBS_PER_BATCH, photos.length);
+        const batchPhotos = photos.slice(startIdx, endIdx);
+
         const thumbsGrid = document.getElementById('thumbs-grid');
         thumbsGrid.innerHTML = '';
 
-        photos.forEach((photo) => {
+        batchPhotos.forEach((photo) => {
             const tile = document.createElement('div');
             tile.className = 'thumb-tile';
-            tile.dataset.index = photo.index;
-            tile.title = `${photo.index + 1}. ${photo.title}`;
+            if (photo.index === selectedPhotoIndex) {
+                tile.classList.add('selected');
+            }
+            tile.title = `Pokaż zdjęcie #${photo.index + 1}: ${photo.title}`;
 
             tile.innerHTML = `
-        <img src="${photo.src}" alt="${photo.title}" loading="lazy">
+        <img src="${photo.src}" alt="${photo.title}">
         <span class="thumb-number">#${photo.index + 1}</span>
       `;
 
+            // Kliknięcie kafelka wyświetla to zdjęcie w głównym widoku
             tile.addEventListener('click', () => {
-                const targetPage = Math.floor(photo.index / ITEMS_PER_PAGE) + 1;
-                renderPage(targetPage, photo.index);
+                selectedPhotoIndex = photo.index;
+                const targetPage = Math.floor(photo.index / PHOTOS_PER_PAGE) + 1;
+                renderThumbs();
+                renderPage(targetPage);
             });
 
             thumbsGrid.appendChild(tile);
         });
+
+        document.getElementById('thumbs-range').textContent = `${startIdx + 1}–${endIdx} / ${photos.length}`;
+        document.getElementById('thumbs-prev').disabled = currentThumbBatch === 1;
+        document.getElementById('thumbs-next').disabled = currentThumbBatch === totalBatches;
     }
 
-    // Renderowanie dokładnie 4 zdjęć dla wybranej strony
-    function renderPage(page, highlightIndex = null) {
-        const totalPages = Math.ceil(photos.length / ITEMS_PER_PAGE);
+    // Renderuje maksymalnie 4 zdjęcia na stronie głównej
+    function renderPage(page) {
+        const totalPages = Math.ceil(photos.length / PHOTOS_PER_PAGE);
         if (page < 1) page = 1;
         if (page > totalPages) page = totalPages;
         currentPage = page;
 
-        const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
-        const endIdx = startIdx + ITEMS_PER_PAGE;
+        const startIdx = (currentPage - 1) * PHOTOS_PER_PAGE;
+        const endIdx = Math.min(startIdx + PHOTOS_PER_PAGE, photos.length);
         const pagePhotos = photos.slice(startIdx, endIdx);
 
         const galleryGrid = document.getElementById('gallery-grid');
@@ -646,8 +681,8 @@
         pagePhotos.forEach((photo) => {
             const card = document.createElement('article');
             card.className = 'photo-card';
-            if (photo.index === highlightIndex) {
-                card.classList.add('highlight');
+            if (photo.index === selectedPhotoIndex) {
+                card.classList.add('selected-photo');
             }
 
             card.innerHTML = `
@@ -660,11 +695,11 @@
           <a href="${photo.src}" download="${photo.dl}" class="download-btn">Pobierz</a>
         </div>
       `;
+
             galleryGrid.appendChild(card);
         });
 
-        // Aktualizacja informacji o stronie i przycisków
-        const infoText = `Strona ${currentPage} z ${totalPages} (Zdjęcia ${startIdx + 1}–${Math.min(endIdx, photos.length)} z ${photos.length})`;
+        const infoText = `Strona ${currentPage} z ${totalPages} (Zdjęcia ${startIdx + 1}–${endIdx} z ${photos.length})`;
         document.getElementById('page-info-top').textContent = infoText;
         document.getElementById('page-info-bottom').textContent = infoText;
 
@@ -672,24 +707,23 @@
         document.getElementById('prev-bottom').disabled = currentPage === 1;
         document.getElementById('next-top').disabled = currentPage === totalPages;
         document.getElementById('next-bottom').disabled = currentPage === totalPages;
-
-        // Podświetlenie aktywnych 4 kafelków w pasku bocznym
-        const tiles = document.querySelectorAll('.thumb-tile');
-        tiles.forEach((tile, idx) => {
-            if (idx >= startIdx && idx < endIdx) {
-                tile.classList.add('active-page');
-            } else {
-                tile.classList.remove('active-page');
-            }
-        });
     }
 
     function changePage(delta) {
-        renderPage(currentPage + delta);
+        const totalPages = Math.ceil(photos.length / PHOTOS_PER_PAGE);
+        const nextPage = Math.min(Math.max(currentPage + delta, 1), totalPages);
+        selectedPhotoIndex = (nextPage - 1) * PHOTOS_PER_PAGE;
+        currentThumbBatch = Math.floor(selectedPhotoIndex / THUMBS_PER_BATCH) + 1;
+        renderThumbs();
+        renderPage(nextPage);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Uruchomienie po załadowaniu dokumentu
+    function changeThumbBatch(delta) {
+        currentThumbBatch += delta;
+        renderThumbs();
+    }
+
     document.addEventListener('DOMContentLoaded', initGallery);
 </script>
 
