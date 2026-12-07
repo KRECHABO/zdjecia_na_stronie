@@ -29,6 +29,36 @@
             padding: 2rem 1rem;
         }
 
+        /* ZEGAR CZASU RZECZYWISTEGO W PRAWYM ROGU */
+        .live-clock {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 1000;
+            background-color: rgba(22, 32, 50, 0.92);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 0.5rem 0.9rem;
+            text-align: right;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+            pointer-events: none;
+        }
+
+        .live-clock-time {
+            font-size: 1rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: var(--accent-color);
+            line-height: 1.2;
+        }
+
+        .live-clock-date {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            line-height: 1.2;
+        }
+
         header {
             text-align: center;
             max-width: 800px;
@@ -92,6 +122,62 @@
         .sidebar-range {
             font-size: 0.8rem;
             color: #94a3b8;
+        }
+
+        /* BOX DO RĘCZNEGO USTALENIA PUNKTU WYBIERANIA ZDJĘĆ (1 .. ∞) */
+        .jump-box {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.65rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .jump-box label {
+            display: block;
+            font-size: 0.78rem;
+            color: #cbd5e1;
+            margin-bottom: 0.35rem;
+            font-weight: 600;
+        }
+
+        .jump-controls {
+            display: flex;
+            gap: 0.4rem;
+        }
+
+        .jump-input {
+            flex: 1;
+            min-width: 0;
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.4rem 0.55rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .jump-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .jump-btn {
+            background-color: var(--accent-color);
+            color: #0f172a;
+            border: none;
+            border-radius: 6px;
+            padding: 0.4rem 0.75rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .jump-btn:hover {
+            background-color: var(--accent-hover);
+            color: #ffffff;
         }
 
         .thumbs-grid {
@@ -323,6 +409,12 @@
         }
 
         @media (max-width: 640px) {
+            .live-clock {
+                position: static;
+                width: fit-content;
+                margin: 0 auto 1rem auto;
+                text-align: center;
+            }
             .gallery-grid {
                 grid-template-columns: 1fr;
             }
@@ -334,6 +426,12 @@
 </head>
 <body>
 
+<!-- ZEGAR CZASU RZECZYWISTEGO -->
+<div class="live-clock" id="live-clock" aria-live="polite">
+    <div class="live-clock-time" id="clock-time">--:--:--</div>
+    <div class="live-clock-date" id="clock-date">---</div>
+</div>
+
 <header>
     <h1>Darmowa Kolekcja Zdjęć</h1>
     <p>Przeglądaj i pobieraj fotografie w wysokiej rozdzielczości.</p>
@@ -341,18 +439,35 @@
 </header>
 
 <div class="layout-container">
-    <!-- PASEK BOCZNY - MAX 10 KAFELKÓW -->
+    <!-- PASEK BOCZNY - MAX 10 KAFELKÓW + RĘCZNY PUNKT STARTU -->
     <aside class="sidebar">
         <div class="sidebar-header">
             <h3>Podgląd (max 10)</h3>
             <span class="sidebar-range" id="thumbs-range">1–10</span>
         </div>
 
+        <div class="jump-box">
+            <label for="start-photo-input">Punkt startu zdjęcia (od 1 do &infin;):</label>
+            <div class="jump-controls">
+                <input
+                        type="number"
+                        id="start-photo-input"
+                        class="jump-input"
+                        min="1"
+                        step="1"
+                        value="1"
+                        aria-label="Numer początkowego zdjęcia od 1"
+                        onkeydown="if (event.key === 'Enter') jumpToPhotoNumber()"
+                >
+                <button type="button" class="jump-btn" onclick="jumpToPhotoNumber()">Idź</button>
+            </div>
+        </div>
+
         <div class="thumbs-grid" id="thumbs-grid"></div>
 
         <div class="sidebar-nav">
-            <button class="sidebar-btn" id="thumbs-prev" onclick="changeThumbBatch(-1)">&laquo; Poprz. 10</button>
-            <button class="sidebar-btn" id="thumbs-next" onclick="changeThumbBatch(1)">Nast. 10 &raquo;</button>
+            <button type="button" class="sidebar-btn" id="thumbs-prev" onclick="changeThumbBatch(-1)">&laquo; Poprz. 10</button>
+            <button type="button" class="sidebar-btn" id="thumbs-next" onclick="changeThumbBatch(1)">Nast. 10 &raquo;</button>
         </div>
     </aside>
 
@@ -361,8 +476,8 @@
         <div class="pagination-bar">
             <span class="page-info" id="page-info-top">Strona 1 z 1</span>
             <div class="page-controls">
-                <button class="page-btn" id="prev-top" onclick="changePage(-1)">&laquo; Poprzednie 4</button>
-                <button class="page-btn" id="next-top" onclick="changePage(1)">Następne 4 &raquo;</button>
+                <button type="button" class="page-btn" id="prev-top" onclick="changePage(-1)">&laquo; Poprzednie 4</button>
+                <button type="button" class="page-btn" id="next-top" onclick="changePage(1)">Następne 4 &raquo;</button>
             </div>
         </div>
 
@@ -371,8 +486,8 @@
         <div class="pagination-bar bottom">
             <span class="page-info" id="page-info-bottom">Strona 1 z 1</span>
             <div class="page-controls">
-                <button class="page-btn" id="prev-bottom" onclick="changePage(-1)">&laquo; Poprzednie 4</button>
-                <button class="page-btn" id="next-bottom" onclick="changePage(1)">Następne 4 &raquo;</button>
+                <button type="button" class="page-btn" id="prev-bottom" onclick="changePage(-1)">&laquo; Poprzednie 4</button>
+                <button type="button" class="page-btn" id="next-bottom" onclick="changePage(1)">Następne 4 &raquo;</button>
             </div>
         </div>
     </div>
@@ -598,13 +713,37 @@
 </template>
 
 <script>
-    const PHOTOS_PER_PAGE = 4;  // 4 zdjęcia na stronę
+    const PHOTOS_PER_PAGE = 4;   // 4 zdjęcia na stronę
     const THUMBS_PER_BATCH = 10; // Maksymalnie 10 kafelków w podglądzie
 
     let photos = [];
     let currentPage = 1;
     let currentThumbBatch = 1;
     let selectedPhotoIndex = 0;
+
+    // Aktualizacja zegara czasu rzeczywistego
+    function updateClock() {
+        const now = new Date();
+        const timeEl = document.getElementById('clock-time');
+        const dateEl = document.getElementById('clock-date');
+
+        if (timeEl) {
+            timeEl.textContent = now.toLocaleTimeString('pl-PL', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+
+        if (dateEl) {
+            dateEl.textContent = now.toLocaleDateString('pl-PL', {
+                weekday: 'short',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+        }
+    }
 
     function initGallery() {
         const template = document.getElementById('raw-photos-data');
@@ -618,12 +757,44 @@
             dl: el.dataset.dl
         }));
 
+        syncStartInput();
         renderThumbs();
         renderPage(1);
+        updateClock();
+        setInterval(updateClock, 1000);
+    }
+
+    function syncStartInput() {
+        const input = document.getElementById('start-photo-input');
+        if (input && photos.length > 0) {
+            input.value = selectedPhotoIndex + 1;
+        }
+    }
+
+    // Ręczny skok do podanego numeru zdjęcia (1 .. nieskończoność)
+    function jumpToPhotoNumber() {
+        if (!photos.length) return;
+        const input = document.getElementById('start-photo-input');
+        let requestedNum = parseInt(input.value, 10);
+
+        if (Number.isNaN(requestedNum) || requestedNum < 1) {
+            requestedNum = 1;
+        }
+
+        const clampedIndex = Math.min(requestedNum - 1, photos.length - 1);
+        selectedPhotoIndex = clampedIndex;
+        input.value = clampedIndex + 1;
+
+        const targetPage = Math.floor(clampedIndex / PHOTOS_PER_PAGE) + 1;
+        currentThumbBatch = Math.floor(clampedIndex / THUMBS_PER_BATCH) + 1;
+
+        renderThumbs();
+        renderPage(targetPage);
     }
 
     // Renderuje wyłącznie maksymalnie 10 kafelków dla aktualnej paczki
     function renderThumbs() {
+        if (!photos.length) return;
         const totalBatches = Math.ceil(photos.length / THUMBS_PER_BATCH);
         if (currentThumbBatch < 1) currentThumbBatch = 1;
         if (currentThumbBatch > totalBatches) currentThumbBatch = totalBatches;
@@ -648,9 +819,9 @@
         <span class="thumb-number">#${photo.index + 1}</span>
       `;
 
-            // Kliknięcie kafelka wyświetla to zdjęcie w głównym widoku
             tile.addEventListener('click', () => {
                 selectedPhotoIndex = photo.index;
+                syncStartInput();
                 const targetPage = Math.floor(photo.index / PHOTOS_PER_PAGE) + 1;
                 renderThumbs();
                 renderPage(targetPage);
@@ -666,6 +837,7 @@
 
     // Renderuje maksymalnie 4 zdjęcia na stronie głównej
     function renderPage(page) {
+        if (!photos.length) return;
         const totalPages = Math.ceil(photos.length / PHOTOS_PER_PAGE);
         if (page < 1) page = 1;
         if (page > totalPages) page = totalPages;
@@ -710,10 +882,12 @@
     }
 
     function changePage(delta) {
+        if (!photos.length) return;
         const totalPages = Math.ceil(photos.length / PHOTOS_PER_PAGE);
         const nextPage = Math.min(Math.max(currentPage + delta, 1), totalPages);
         selectedPhotoIndex = (nextPage - 1) * PHOTOS_PER_PAGE;
         currentThumbBatch = Math.floor(selectedPhotoIndex / THUMBS_PER_BATCH) + 1;
+        syncStartInput();
         renderThumbs();
         renderPage(nextPage);
         window.scrollTo({ top: 0, behavior: 'smooth' });
