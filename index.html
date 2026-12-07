@@ -331,6 +331,7 @@
             display: flex;
             flex-direction: column;
             border: 1px solid var(--border-color);
+            cursor: pointer;
             transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.25s ease;
         }
 
@@ -388,6 +389,140 @@
             color: #ffffff;
         }
 
+        /* OKNO MODALNE (LIGHTBOX) */
+        .lightbox-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background-color: rgba(2, 6, 23, 0.9);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .lightbox-modal.open {
+            display: flex;
+        }
+
+        .lightbox-content {
+            position: relative;
+            max-width: 1100px;
+            width: 100%;
+            max-height: 92vh;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        }
+
+        .lightbox-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.85rem 1.25rem;
+            background-color: var(--sidebar-bg);
+            border-bottom: 1px solid var(--border-color);
+            gap: 1rem;
+        }
+
+        .lightbox-title-group h2 {
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+        .lightbox-title-group p {
+            font-size: 0.82rem;
+            color: #94a3b8;
+        }
+
+        .lightbox-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .lightbox-close {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            font-size: 1.35rem;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .lightbox-close:hover {
+            background-color: #ef4444;
+            border-color: #ef4444;
+            color: #ffffff;
+        }
+
+        .lightbox-stage {
+            position: relative;
+            background-color: #060b16;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 280px;
+            max-height: 75vh;
+            overflow: hidden;
+        }
+
+        .lightbox-stage img {
+            max-width: 100%;
+            max-height: 75vh;
+            object-fit: contain;
+            display: block;
+        }
+
+        .lightbox-nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background-color: rgba(15, 23, 42, 0.82);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 1.3rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .lightbox-nav-btn:hover:not(:disabled) {
+            background-color: var(--accent-color);
+            color: #0f172a;
+            border-color: var(--accent-color);
+        }
+
+        .lightbox-nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .lightbox-prev {
+            left: 1rem;
+        }
+
+        .lightbox-next {
+            right: 1rem;
+        }
+
         footer {
             text-align: center;
             margin-top: 4rem;
@@ -421,6 +556,11 @@
             .thumbs-grid {
                 grid-template-columns: repeat(2, 1fr);
             }
+            .lightbox-nav-btn {
+                width: 38px;
+                height: 38px;
+                font-size: 1.1rem;
+            }
         }
     </style>
 </head>
@@ -434,7 +574,7 @@
 
 <header>
     <h1>Darmowa Kolekcja Zdjęć</h1>
-    <p>Przeglądaj i pobieraj fotografie w wysokiej rozdzielczości.</p>
+    <p>Przeglądaj i pobieraj fotografie w wysokiej rozdzielczości. Kliknij kartę, aby powiększyć.</p>
     <span class="license-notice">Licencja: Darmowy użytek prywatny i komercyjny (CC0)</span>
 </header>
 
@@ -489,6 +629,27 @@
                 <button type="button" class="page-btn" id="prev-bottom" onclick="changePage(-1)">&laquo; Poprzednie 4</button>
                 <button type="button" class="page-btn" id="next-bottom" onclick="changePage(1)">Następne 4 &raquo;</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- OKNO MODALNE POWIĘKSZENIA ZDJĘCIA -->
+<div class="lightbox-modal" id="lightbox-modal" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" onclick="handleLightboxBackdropClick(event)">
+    <div class="lightbox-content">
+        <div class="lightbox-header">
+            <div class="lightbox-title-group">
+                <h2 id="lightbox-title">Podgląd zdjęcia</h2>
+                <p id="lightbox-meta"></p>
+            </div>
+            <div class="lightbox-actions">
+                <a id="lightbox-download" class="download-btn" href="#" download>Pobierz</a>
+                <button type="button" class="lightbox-close" onclick="closeLightbox()" aria-label="Zamknij podgląd">&times;</button>
+            </div>
+        </div>
+        <div class="lightbox-stage">
+            <button type="button" class="lightbox-nav-btn lightbox-prev" id="lightbox-prev" onclick="stepLightbox(-1)" aria-label="Poprzednie zdjęcie">&lsaquo;</button>
+            <img id="lightbox-img" src="" alt="">
+            <button type="button" class="lightbox-nav-btn lightbox-next" id="lightbox-next" onclick="stepLightbox(1)" aria-label="Następne zdjęcie">&rsaquo;</button>
         </div>
     </div>
 </div>
@@ -602,6 +763,346 @@
     <div data-src="zdjecia/IMG_20211023_112005_resized_20261204_090935275.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-95.jpg"></div>
     <div data-src="zdjecia/IMG_20211023_112013_resized_20261204_090933432.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-96.jpg"></div>
     <div data-src="zdjecia/IMG_20211024_162208_resized_20261204_090517919.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-97.jpg"></div>
+    <div data-src="zdjecia/IMG_20200713_190232_resized_20261207_044705448.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-98.jpg"></div>
+    <div data-src="zdjecia/IMG_20200713_210941_resized_20261207_044709636.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-99.jpg"></div>
+    <div data-src="zdjecia/IMG_20200713_213357_resized_20261207_044709008.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-100.jpg"></div>
+    <div data-src="zdjecia/IMG_20200713_213357_resized_20261207_044709008 (1).jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-101.jpg"></div>
+    <div data-src="zdjecia/IMG_20200713_213439_resized_20261207_044707378.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-102.jpg"></div>
+    <div data-src="zdjecia/IMG_20200713_213725_resized_20261207_044711189.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-103.jpg"></div>
+    <div data-src="zdjecia/IMG_20200713_213748_resized_20261207_044712815.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-104.jpg"></div>
+    <div data-src="zdjecia/IMG_20200713_220132_resized_20261207_044713444.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-105.jpg"></div>
+    <div data-src="zdjecia/IMG_20200713_220228_resized_20261207_044715111.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-106.jpg"></div>
+    <div data-src="zdjecia/IMG_20200713_220433_resized_20261207_044716766.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-107.jpg"></div>
+    <div data-src="zdjecia/IMG_20200713_221626_resized_20261207_044718355.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-108.jpg"></div>
+    <div data-src="zdjecia/IMG_20200713_222029_resized_20261207_044841044.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-109.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_002055_resized_20261207_044839630.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-110.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_044503_resized_20261207_044837968.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-111.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_094542_resized_20261207_044842518.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-112.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_131015_resized_20261207_044844418.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-113.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_131140_resized_20261207_044846190.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-114.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_133240_resized_20261207_044847846.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-115.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_141802_resized_20261207_044849578.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-116.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_141831_resized_20261207_044850245.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-117.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_170250_resized_20261207_044850899.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-118.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_170956_resized_20261207_045006463.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-119.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_171000_resized_20261207_045004601.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-120.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_171737_resized_20261207_045002675.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-121.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_183606_resized_20261207_045008413.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-122.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_195637_resized_20261207_045010290.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-123.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_195644_resized_20261207_045015464.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-124.jpg"></div>
+    <div data-src="zdjecia/IMG_20200714_195709_resized_20261207_045013621.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-125.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_082435_resized_20261207_045011948.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-126.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_082437_resized_20261207_045017195.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-127.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_094455_resized_20261207_045018947.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-128.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_102134_resized_20261207_045131976.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-129.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_102136_resized_20261207_045137260.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-130.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_121911_resized_20261207_045135459.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-131.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_122005_1_resized_20261207_045133739.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-132.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_122005_resized_20261207_045139022.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-133.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_122224_resized_20261207_045140682.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-134.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_122240_resized_20261207_045142605.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-135.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_123028_resized_20261207_045144497.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-136.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_123116_resized_20261207_045146454.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-137.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_123912_resized_20261207_045246715.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-138.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_123957_resized_20261207_045248697.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-139.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_123958_resized_20261207_045250657.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-140.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_125259_resized_20261207_045252499.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-141.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_125259_resized_20261207_045434283.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-142.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_125303_resized_20261207_045257030.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-143.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_125303_resized_20261207_045435341.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-144.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_140807_resized_20261207_045255315.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-145.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_140807_resized_20261207_045436417.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-146.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_140820_resized_20261207_045253571.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-147.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_140820_resized_20261207_045438139.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-148.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_140845_resized_20261207_045258090.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-149.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_140845_resized_20261207_045441319.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-150.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_140859_resized_20261207_045258797.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-151.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_140924_resized_20261207_045259548.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-152.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_140924_resized_20261207_045439894.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-153.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_140945_resized_20261207_045442014.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-154.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_141211_resized_20261207_045442679.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-155.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_141216_resized_20261207_045443328.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-156.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_141224_resized_20261207_045443939.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-157.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_141240_resized_20261207_045622591.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-158.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_144143_resized_20261207_045623370.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-159.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_144226_resized_20261207_045625183.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-160.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_165529_resized_20261207_045627081.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-161.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_165610_resized_20261207_045628939.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-162.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_165722_resized_20261207_045630642.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-163.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_165740_resized_20261207_045632255.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-164.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_165801_1_resized_20261207_045635565.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-165.jpg"></div>
+    <div data-src="zdjecia/IMG_20200715_165801_resized_20261207_045633898.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-166.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_085116_resized_20261207_045941968.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-167.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_085131_resized_20261207_045943654.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-168.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_085147_resized_20261207_045948727.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-169.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_085201_resized_20261207_045947068.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-170.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_085211_resized_20261207_045945370.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-171.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_085218_resized_20261207_045950500.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-172.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_085229_resized_20261207_045952115.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-173.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_085404_resized_20261207_045953817.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-174.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_085421_resized_20261207_045955408.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-175.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_085722_resized_20261207_045957147.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-176.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_085744_resized_20261207_045958870.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-177.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_085802_resized_20261207_050124487.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-178.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_085939_resized_20261207_050126239.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-179.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_090200_resized_20261207_050127992.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-180.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_090259_resized_20261207_050133176.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-181.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_090819_resized_20261207_050131473.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-182.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_090831_resized_20261207_050129851.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-183.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_091220_resized_20261207_050134934.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-184.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_091232_resized_20261207_050136697.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-185.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_091356_resized_20261207_050138283.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-186.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_091407_1_resized_20261207_050141554.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-187.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_091407_resized_20261207_050139940.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-188.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_095138_resized_20261207_050251797.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-189.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_112151_resized_20261207_050253500.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-190.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_112231_resized_20261207_050255131.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-191.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_112246_resized_20261207_050300823.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-192.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_142559_resized_20261207_050258958.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-193.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_164237_resized_20261207_050257035.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-194.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_164248_resized_20261207_050305907.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-195.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_185916_resized_20261207_050304225.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-196.jpg"></div>
+    <div data-src="zdjecia/IMG_20200717_185919_resized_20261207_050302503.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-197.jpg"></div>
+    <div data-src="zdjecia/IMG_20200718_142900_resized_20261207_050307855.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-198.jpg"></div>
+    <div data-src="zdjecia/IMG_20200718_162609_resized_20261207_050309482.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-199.jpg"></div>
+    <div data-src="zdjecia/IMG_20200718_162717_resized_20261207_050434370.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-200.jpg"></div>
+    <div data-src="zdjecia/IMG_20200718_190817_resized_20261207_050435984.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-201.jpg"></div>
+    <div data-src="zdjecia/IMG_20200719_120948_resized_20261207_050436638.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-202.jpg"></div>
+    <div data-src="zdjecia/IMG_20200719_120949_resized_20261207_050438476.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-203.jpg"></div>
+    <div data-src="zdjecia/IMG_20200719_120955_resized_20261207_050441862.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-204.jpg"></div>
+    <div data-src="zdjecia/IMG_20200719_121038_resized_20261207_050440293.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-205.jpg"></div>
+    <div data-src="zdjecia/IMG_20200721_165353_resized_20261207_050444500.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-206.jpg"></div>
+    <div data-src="zdjecia/IMG_20200721_165753_resized_20261207_050443483.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-207.jpg"></div>
+    <div data-src="zdjecia/IMG_20200721_200117_resized_20261207_050446277.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-208.jpg"></div>
+    <div data-src="zdjecia/IMG_20200721_200123_resized_20261207_050447899.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-209.jpg"></div>
+    <div data-src="zdjecia/IMG_20200721_200130_resized_20261207_050449525.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-210.jpg"></div>
+    <div data-src="zdjecia/IMG_20200721_200146_resized_20261207_050551602.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-211.jpg"></div>
+    <div data-src="zdjecia/IMG_20200721_200220_resized_20261207_050557056.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-212.jpg"></div>
+    <div data-src="zdjecia/IMG_20200721_200301_resized_20261207_050555292.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-213.jpg"></div>
+    <div data-src="zdjecia/IMG_20200721_200342_resized_20261207_050553404.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-214.jpg"></div>
+    <div data-src="zdjecia/IMG_20200721_200348_resized_20261207_050558829.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-215.jpg"></div>
+    <div data-src="zdjecia/IMG_20200721_200559_resized_20261207_050600626.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-216.jpg"></div>
+    <div data-src="zdjecia/IMG_20200721_200918_resized_20261207_050601265.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-217.jpg"></div>
+    <div data-src="zdjecia/IMG_20200721_204120_resized_20261207_050604452.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-218.jpg"></div>
+    <div data-src="zdjecia/IMG_20200721_204156_resized_20261207_050603513.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-219.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_112712_resized_20261207_050601912.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-220.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_112718_resized_20261207_050606025.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-221.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_113420_resized_20261207_050734105.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-222.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_113423_resized_20261207_050739510.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-223.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_113426_resized_20261207_050737771.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-224.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_113429_resized_20261207_050735955.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-225.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_115327_resized_20261207_050741271.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-226.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_115558_resized_20261207_050743032.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-227.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_115601_resized_20261207_050744758.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-228.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_130447_resized_20261207_050748334.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-229.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_141925_resized_20261207_050746520.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-230.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_153248_resized_20261207_050855905.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-231.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_153251_resized_20261207_050857719.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-232.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_153259_resized_20261207_050859542.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-233.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_153532_resized_20261207_050904823.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-234.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_153536_resized_20261207_050903166.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-235.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_153538_resized_20261207_050901360.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-236.jpg"></div>
+    <div data-src="zdjecia/IMG_20200722_153542_resized_20261207_050906508.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-237.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_084707_resized_20261207_050908350.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-238.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_084714_resized_20261207_050910065.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-239.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_084747_resized_20261207_050911974.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-240.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_085903_resized_20261207_051030939.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-241.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_090843_resized_20261207_051032922.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-242.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_090949_resized_20261207_051038219.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-243.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_114642_1_resized_20261207_051036473.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-244.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_114642_resized_20261207_051034744.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-245.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_120003_resized_20261207_051039937.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-246.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_122337_resized_20261207_051041741.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-247.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_122710_resized_20261207_051043304.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-248.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_123058_resized_20261207_051044984.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-249.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_123520_resized_20261207_051206883.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-250.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_123529_resized_20261207_051208602.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-251.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_123617_resized_20261207_051210287.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-252.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_162727_resized_20261207_051215616.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-253.jpg"></div>
+    <div data-src="zdjecia/IMG_20200724_162741_resized_20261207_051212021.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-254.jpg"></div>
+    <div data-src="zdjecia/IMG_20200726_115645_resized_20261207_051213825.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-255.jpg"></div>
+    <div data-src="zdjecia/IMG_20200726_115656_resized_20261207_051217234.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-256.jpg"></div>
+    <div data-src="zdjecia/IMG_20200726_120027_resized_20261207_051218990.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-257.jpg"></div>
+    <div data-src="zdjecia/IMG_20200726_123806_resized_20261207_051219620.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-258.jpg"></div>
+    <div data-src="zdjecia/IMG_20200726_123835_resized_20261207_051221404.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-259.jpg"></div>
+    <div data-src="zdjecia/IMG_20200726_123838_resized_20261207_051223247.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-260.jpg"></div>
+    <div data-src="zdjecia/IMG_20200726_124016_resized_20261207_051338449.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-261.jpg"></div>
+    <div data-src="zdjecia/IMG_20200726_132248_resized_20261207_051343998.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-262.jpg"></div>
+    <div data-src="zdjecia/IMG_20200726_185801_resized_20261207_051342268.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-263.jpg"></div>
+    <div data-src="zdjecia/IMG_20200726_194428_resized_20261207_051340404.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-264.jpg"></div>
+    <div data-src="zdjecia/IMG_20200726_194452_resized_20261207_051345894.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-265.jpg"></div>
+    <div data-src="zdjecia/IMG_20200727_073912_resized_20261207_051347821.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-266.jpg"></div>
+    <div data-src="zdjecia/IMG_20200727_073923_1_resized_20261207_051354331.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-267.jpg"></div>
+    <div data-src="zdjecia/IMG_20200727_073923_resized_20261207_051349583.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-268.jpg"></div>
+    <div data-src="zdjecia/IMG_20200728_144012_resized_20261207_051352797.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-269.jpg"></div>
+    <div data-src="zdjecia/IMG_20200729_144759_resized_20261207_051351217.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-270.jpg"></div>
+    <div data-src="zdjecia/IMG_20200729_145940_resized_20261207_051355949.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-271.jpg"></div>
+    <div data-src="zdjecia/IMG_20200729_145959_resized_20261207_051526222.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-272.jpg"></div>
+    <div data-src="zdjecia/IMG_20200731_131303_resized_20261207_051527850.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-273.jpg"></div>
+    <div data-src="zdjecia/IMG_20200731_131549_resized_20261207_051529410.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-274.jpg"></div>
+    <div data-src="zdjecia/IMG_20200731_131604_resized_20261207_051531222.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-275.jpg"></div>
+    <div data-src="zdjecia/IMG_20200731_140549_resized_20261207_051533012.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-276.jpg"></div>
+    <div data-src="zdjecia/IMG_20200802_171150_resized_20261207_051534537.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-277.jpg"></div>
+    <div data-src="zdjecia/IMG_20200802_171205_resized_20261207_051536422.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-278.jpg"></div>
+    <div data-src="zdjecia/IMG_20200802_191749_resized_20261207_051537099.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-279.jpg"></div>
+    <div data-src="zdjecia/IMG_20200802_213453_resized_20261207_051538864.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-280.jpg"></div>
+    <div data-src="zdjecia/IMG_20200803_101647_resized_20261207_051540390.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-281.jpg"></div>
+    <div data-src="zdjecia/IMG_20200805_145846_resized_20261207_051541437.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-282.jpg"></div>
+    <div data-src="zdjecia/IMG_20200805_195532_resized_20261207_051751369.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-283.jpg"></div>
+    <div data-src="zdjecia/IMG_20200806_120201_resized_20261207_051753142.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-284.jpg"></div>
+    <div data-src="zdjecia/IMG_20200806_162323_resized_20261207_051754282.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-285.jpg"></div>
+    <div data-src="zdjecia/IMG_20200807_175157_resized_20261207_051755914.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-286.jpg"></div>
+    <div data-src="zdjecia/IMG_20200809_204746_resized_20261207_051759100.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-287.jpg"></div>
+    <div data-src="zdjecia/IMG_20200810_163825_resized_20261207_051757535.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-288.jpg"></div>
+    <div data-src="zdjecia/IMG_20200813_172023_resized_20261207_051803774.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-289.jpg"></div>
+    <div data-src="zdjecia/IMG_20200813_172049_resized_20261207_051801804.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-290.jpg"></div>
+    <div data-src="zdjecia/IMG_20200814_143553_resized_20261207_051800052.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-291.jpg"></div>
+    <div data-src="zdjecia/IMG_20200817_105257_resized_20261207_051807481.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-292.jpg"></div>
+    <div data-src="zdjecia/IMG_20200817_105340_resized_20261207_051805773.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-293.jpg"></div>
+    <div data-src="zdjecia/IMG_20210414_144311.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-294.jpg"></div>
+    <div data-src="zdjecia/IMG_20210615_181630_resized_20261204_092317293.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-295.jpg"></div>
+    <div data-src="zdjecia/IMG_20210615_211347_resized_20261204_092315732.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-296.jpg"></div>
+    <div data-src="zdjecia/IMG_20210615_211435_resized_20261204_092320723.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-297.jpg"></div>
+    <div data-src="zdjecia/IMG_20210615_212116_resized_20261204_092319105.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-298.jpg"></div>
+    <div data-src="zdjecia/IMG_20210615_212202_resized_20261204_092323842.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-299.jpg"></div>
+    <div data-src="zdjecia/IMG_20210615_212214_resized_20261204_092312543.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-300.jpg"></div>
+    <div data-src="zdjecia/IMG_20210615_212227_resized_20261204_092314159.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-301.jpg"></div>
+    <div data-src="zdjecia/IMG_20210615_212258_resized_20261204_092310942.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-302.jpg"></div>
+    <div data-src="zdjecia/IMG_20210616_141536_resized_20261204_092307579.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-303.jpg"></div>
+    <div data-src="zdjecia/IMG_20210617_090820_resized_20261204_092305948.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-304.jpg"></div>
+    <div data-src="zdjecia/IMG_20210617_094307_resized_20261204_092309440.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-305.jpg"></div>
+    <div data-src="zdjecia/IMG_20210620_180818_resized_20261204_092042385.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-306.jpg"></div>
+    <div data-src="zdjecia/IMG_20210629_181228_resized_20261204_092032739.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-307.jpg"></div>
+    <div data-src="zdjecia/IMG_20210629_184258_resized_20261204_092031090.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-308.jpg"></div>
+    <div data-src="zdjecia/IMG_20210629_184303_resized_20261204_092029433.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-309.jpg"></div>
+    <div data-src="zdjecia/IMG_20210629_192226_resized_20261204_092026921.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-310.jpg"></div>
+    <div data-src="zdjecia/IMG_20210704_075928_resized_20261204_091716057.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-311.jpg"></div>
+    <div data-src="zdjecia/IMG_20210705_120326.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-312.jpg"></div>
+    <div data-src="zdjecia/IMG_20210705_120335 (1).jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-313.jpg"></div>
+    <div data-src="zdjecia/IMG_20210705_120342.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-314.jpg"></div>
+    <div data-src="zdjecia/IMG_20210705_120407.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-315.jpg"></div>
+    <div data-src="zdjecia/IMG_20210705_120422.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-316.jpg"></div>
+    <div data-src="zdjecia/IMG_20210707_160304_resized_20261204_091715442.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-317.jpg"></div>
+    <div data-src="zdjecia/IMG_20210707_162308_resized_20261204_091713694.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-318.jpg"></div>
+    <div data-src="zdjecia/IMG_20210707_162318_resized_20261204_091710290.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-319.jpg"></div>
+    <div data-src="zdjecia/IMG_20210707_162330_resized_20261204_091711984.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-320.jpg"></div>
+    <div data-src="zdjecia/IMG_20210708_144719_resized_20261204_091708423.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-321.jpg"></div>
+    <div data-src="zdjecia/IMG_20210708_201215_resized_20261204_091706788.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-322.jpg"></div>
+    <div data-src="zdjecia/IMG_20210713_145527_resized_20261204_091417982.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-323.jpg"></div>
+    <div data-src="zdjecia/IMG_20210717_150623_resized_20261204_091414515.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-324.jpg"></div>
+    <div data-src="zdjecia/IMG_20210717_151204_resized_20261204_091416432.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-325.jpg"></div>
+    <div data-src="zdjecia/IMG_20210717_175122_resized_20261204_091412893.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-326.jpg"></div>
+    <div data-src="zdjecia/IMG_20210717_182510_resized_20261204_091411198.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-327.jpg"></div>
+    <div data-src="zdjecia/IMG_20210717_182521_resized_20261204_091409627.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-328.jpg"></div>
+    <div data-src="zdjecia/IMG_20210717_183607_resized_20261204_091406345.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-329.jpg"></div>
+    <div data-src="zdjecia/IMG_20210717_202037_resized_20261204_091408034.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-330.jpg"></div>
+    <div data-src="zdjecia/IMG_20210717_202127_resized_20261204_091404797.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-331.jpg"></div>
+    <div data-src="zdjecia/IMG_20210718_140624_resized_20261204_091403203.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-332.jpg"></div>
+    <div data-src="zdjecia/IMG_20210718_140805_resized_20261204_091401580.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-333.jpg"></div>
+    <div data-src="zdjecia/IMG_20210718_140824_resized_20261204_091359902.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-334.jpg"></div>
+    <div data-src="zdjecia/IMG_20210718_140910_resized_20261204_091214829.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-335.jpg"></div>
+    <div data-src="zdjecia/IMG_20210718_140926_resized_20261204_091213153.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-336.jpg"></div>
+    <div data-src="zdjecia/IMG_20210718_141119_resized_20261204_091211539.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-337.jpg"></div>
+    <div data-src="zdjecia/IMG_20210718_141308_resized_20261204_091209892.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-338.jpg"></div>
+    <div data-src="zdjecia/IMG_20210719_120900_resized_20261204_091208379.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-339.jpg"></div>
+    <div data-src="zdjecia/IMG_20210719_120922_resized_20261204_091206763.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-340.jpg"></div>
+    <div data-src="zdjecia/IMG_20210725_171721_resized_20261204_091205194.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-341.jpg"></div>
+    <div data-src="zdjecia/IMG_20210730_103824_resized_20261204_091203291.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-342.jpg"></div>
+    <div data-src="zdjecia/IMG_20210807_133336_resized_20261204_091159725.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-343.jpg"></div>
+    <div data-src="zdjecia/IMG_20210807_151108_resized_20261204_091201478.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-344.jpg"></div>
+    <div data-src="zdjecia/IMG_20210808_134953.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-345.jpg"></div>
+    <div data-src="zdjecia/IMG_20210812_134423_resized_20261204_090948522.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-346.jpg"></div>
+    <div data-src="zdjecia/IMG_20210812_134425_resized_20261204_090950169.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-347.jpg"></div>
+    <div data-src="zdjecia/IMG_20210816_190635_resized_20261204_090946755.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-348.jpg"></div>
+    <div data-src="zdjecia/IMG_20210819_055005_resized_20261204_090945226.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-349.jpg"></div>
+    <div data-src="zdjecia/IMG_20210927_143001.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-350.jpg"></div>
+    <div data-src="zdjecia/IMG_20211023_112005_resized_20261204_090935275.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-351.jpg"></div>
+    <div data-src="zdjecia/IMG_20211023_112013_resized_20261204_090933432.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-352.jpg"></div>
+    <div data-src="zdjecia/IMG_20211023_113918.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-353.jpg"></div>
+    <div data-src="zdjecia/IMG_20211024_162208_resized_20261204_090517919.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-354.jpg"></div>
+    <div data-src="zdjecia/IMG_20211027_152018_resized_20261204_090519574.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-355.jpg"></div>
+    <div data-src="zdjecia/IMG_20211027_152034_resized_20261204_090517278.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-356.jpg"></div>
+    <div data-src="zdjecia/IMG_20211027_152042.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-357.jpg"></div>
+    <div data-src="zdjecia/IMG_20211029_170355_resized_20261204_090515610.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-358.jpg"></div>
+    <div data-src="zdjecia/IMG_20211029_171145_resized_20261204_090513915.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-359.jpg"></div>
+    <div data-src="zdjecia/IMG_20211123_122326_resized_20261204_090512226.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-360.jpg"></div>
+    <div data-src="zdjecia/IMG_20211123_122450_resized_20261204_090510460.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-361.jpg"></div>
+    <div data-src="zdjecia/IMG_20211123_122501_resized_20261204_090508724.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-362.jpg"></div>
+    <div data-src="zdjecia/IMG_20211123_122537_resized_20261204_090153314.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-363.jpg"></div>
+    <div data-src="zdjecia/IMG_20211123_122741_resized_20261204_090152663.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-364.jpg"></div>
+    <div data-src="zdjecia/IMG_20211123_122802_resized_20261204_090150925.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-365.jpg"></div>
+    <div data-src="zdjecia/IMG_20211123_124213_resized_20261204_090155027.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-366.jpg"></div>
+    <div data-src="zdjecia/IMG_20211203_094441.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-367.jpg"></div>
+    <div data-src="zdjecia/IMG_20211203_094448.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-368.jpg"></div>
+    <div data-src="zdjecia/IMG_20211207_110547_resized_20261204_090149358.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-369.jpg"></div>
+    <div data-src="zdjecia/IMG_20211207_110639_resized_20261204_090146257.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-370.jpg"></div>
+    <div data-src="zdjecia/IMG_20211207_113144_resized_20261204_090147758.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-371.jpg"></div>
+    <div data-src="zdjecia/IMG_20211207_140753_resized_20261204_090144460.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-372.jpg"></div>
+    <div data-src="zdjecia/IMG_20211225_080053_resized_20261204_090142899.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-373.jpg"></div>
+    <div data-src="zdjecia/IMG_20220102_083131_resized_20261204_090007055.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-374.jpg"></div>
+    <div data-src="zdjecia/IMG_20220102_083226_resized_20261204_090005415.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-375.jpg"></div>
+    <div data-src="zdjecia/IMG_20220102_083234_resized_20261204_090003769.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-376.jpg"></div>
+    <div data-src="zdjecia/IMG_20220105_082923_resized_20261204_090002142.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-377.jpg"></div>
+    <div data-src="zdjecia/IMG_20220105_082926_resized_20261204_090000524.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-378.jpg"></div>
+    <div data-src="zdjecia/IMG_20220105_082938_resized_20261204_085959042.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-379.jpg"></div>
+    <div data-src="zdjecia/IMG_20220105_082953_resized_20261204_085957440.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-380.jpg"></div>
+    <div data-src="zdjecia/IMG_20220115_130938_resized_20261204_085955679.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-381.jpg"></div>
+    <div data-src="zdjecia/IMG_20220115_150930_resized_20261204_085953854.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-382.jpg"></div>
+    <div data-src="zdjecia/IMG_20220115_155050_resized_20261204_085728450.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-383.jpg"></div>
+    <div data-src="zdjecia/IMG_20220306_102209.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-384.jpg"></div>
+    <div data-src="zdjecia/IMG_20220308_084140.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-385.jpg"></div>
+    <div data-src="zdjecia/IMG_20220308_084244.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-386.jpg"></div>
+    <div data-src="zdjecia/IMG_20220321_091810.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-387.jpg"></div>
+    <div data-src="zdjecia/IMG_20220321_091827_resized_20261204_085721197.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-388.jpg"></div>
+    <div data-src="zdjecia/IMG_20220321_100829_resized_20261204_085726630.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-389.jpg"></div>
+    <div data-src="zdjecia/IMG_20220321_100834_resized_20261204_085723158.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-390.jpg"></div>
+    <div data-src="zdjecia/IMG_20220321_112034_resized_20261204_085725049.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-391.jpg"></div>
+    <div data-src="zdjecia/IMG_20220321_114547_resized_20261204_085714303.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-392.jpg"></div>
+    <div data-src="zdjecia/IMG_20220321_114556_resized_20261204_085717809.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-393.jpg"></div>
+    <div data-src="zdjecia/IMG_20220321_164657_resized_20261204_085716191.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-394.jpg"></div>
+    <div data-src="zdjecia/IMG_20220321_164746_resized_20261204_085719679.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-395.jpg"></div>
+    <div data-src="zdjecia/IMG_20220325_130128_resized_20261204_085512813.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-396.jpg"></div>
+    <div data-src="zdjecia/IMG_20220325_130140_resized_20261204_085514576.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-397.jpg"></div>
+    <div data-src="zdjecia/IMG_20220325_140009_resized_20261204_085516507.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-398.jpg"></div>
+    <div data-src="zdjecia/IMG_20220325_140030_resized_20261204_085518178.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-399.jpg"></div>
+    <div data-src="zdjecia/IMG_20220329_130119_resized_20261204_085511148.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-400.jpg"></div>
+    <div data-src="zdjecia/IMG_20220401_092914_resized_20261204_085509508.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-401.jpg"></div>
+    <div data-src="zdjecia/IMG_20220409_125524_resized_20261204_085505767.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-402.jpg"></div>
+    <div data-src="zdjecia/IMG_20220409_125552_1_resized_20261204_085251305.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-403.jpg"></div>
+    <div data-src="zdjecia/IMG_20220409_125552_1_resized_20261204_085507647.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-404.jpg"></div>
+    <div data-src="zdjecia/IMG_20220409_125552_resized_20261204_085503918.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-405.jpg"></div>
+    <div data-src="zdjecia/IMG_20220410_092802_resized_20261204_085249767.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-406.jpg"></div>
+    <div data-src="zdjecia/IMG_20220410_144537_resized_20261204_085247974.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-407.jpg"></div>
+    <div data-src="zdjecia/IMG_20220410_144552_resized_20261204_085246327.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-408.jpg"></div>
+    <div data-src="zdjecia/IMG_20220412_105529_resized_20261204_085244294.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-409.jpg"></div>
+    <div data-src="zdjecia/IMG_20220412_105550_resized_20261204_085242309.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-410.jpg"></div>
+    <div data-src="zdjecia/IMG_20220419_133538_resized_20261204_085013206.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-411.jpg"></div>
+    <div data-src="zdjecia/IMG_20220427_134422_resized_20261204_085011672.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-412.jpg"></div>
+    <div data-src="zdjecia/IMG_20220501_135311_resized_20261204_085009570.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-413.jpg"></div>
+    <div data-src="zdjecia/IMG_20220501_135314_resized_20261204_085007476.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-414.jpg"></div>
+    <div data-src="zdjecia/IMG_20220501_135317_resized_20261204_085005441.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-415.jpg"></div>
+    <div data-src="zdjecia/IMG_20220501_135320_resized_20261204_085003346.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-416.jpg"></div>
+    <div data-src="zdjecia/IMG_20220501_141644_resized_20261204_085002702.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-417.jpg"></div>
+    <div data-src="zdjecia/IMG_20220505_115037.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-418.jpg"></div>
+    <div data-src="zdjecia/IMG_20220505_115138.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-419.jpg"></div>
+    <div data-src="zdjecia/IMG_20220617_051743_resized_20261204_084431367.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-420.jpg"></div>
+    <div data-src="zdjecia/IMG_20220617_051754_resized_20261204_084430737.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-421.jpg"></div>
+    <div data-src="zdjecia/IMG_20220709_083041_resized_20260905_064624538.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-422.jpg"></div>
+    <div data-src="zdjecia/IMG_20221022_111555_resized_20260905_064623021.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-423.jpg"></div>
+    <div data-src="zdjecia/IMG_20240120_150227 (1).jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-424.jpg"></div>
+    <div data-src="zdjecia/IMG_20240409_103147_resized_20261204_084429064.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-425.jpg"></div>
+    <div data-src="zdjecia/IMG_20241220_134944_resized_20261204_084427340.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-426.jpg"></div>
+    <div data-src="zdjecia/IMG_20241227_101523_resized_20261204_084425786.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-427.jpg"></div>
+    <div data-src="zdjecia/IMG_20250110_110829_resized_20261204_084424102.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-428.jpg"></div>
+    <div data-src="zdjecia/IMG_20250426_113754_resized_20261204_084420356.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-429.jpg"></div>
+    <div data-src="zdjecia/IMG_20250426_113802_resized_20261204_084422108.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-430.jpg"></div>
+    <div data-src="zdjecia/IMG_20250603_184813_resized_20260905_064611888.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-431.jpg"></div>
+    <div data-src="zdjecia/IMG_20250603_184833_resized_20260905_064610263.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-432.jpg"></div>
+    <div data-src="zdjecia/IMG_20250603_184845_resized_20260905_064608682.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-433.jpg"></div>
+    <div data-src="zdjecia/IMG_20250605_173600_resized_20261204_084417051.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-434.jpg"></div>
+    <div data-src="zdjecia/IMG_20250804_134712.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-435.jpg"></div>
+    <div data-src="zdjecia/IMG_20250809_125432.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-436.jpg"></div>
+    <div data-src="zdjecia/IMG_20251008_150624_resized_20261204_084413650.jpg" data-title="Miejska architektura" data-meta="JPG • 127 kB" data-dl="miejska-architektura-437.jpg"></div>
 </template>
 
 <script>
@@ -620,6 +1121,7 @@
     let currentPage = 1;
     let thumbStartIndex = 0;
     let selectedPhotoNumber = photos.length > 0 ? 1 : null;
+    let lightboxPhotoNumber = null;
 
     function getTotalPages() {
         return Math.max(1, Math.ceil(photos.length / PHOTOS_PER_PAGE));
@@ -663,6 +1165,7 @@
             pagePhotos.forEach((photo) => {
                 const card = document.createElement('article');
                 card.className = 'photo-card' + (photo.number === selectedPhotoNumber ? ' selected-photo' : '');
+                card.onclick = () => openLightbox(photo.number);
 
                 const img = document.createElement('img');
                 img.src = photo.src;
@@ -686,6 +1189,7 @@
                 dlLink.href = photo.src;
                 dlLink.setAttribute('download', photo.dl);
                 dlLink.textContent = 'Pobierz';
+                dlLink.onclick = (e) => e.stopPropagation();
 
                 details.appendChild(h2);
                 details.appendChild(p);
@@ -797,6 +1301,65 @@
         );
         renderThumbs();
     }
+
+    function openLightbox(photoNumber) {
+        const photo = photos.find((p) => p.number === photoNumber);
+        if (!photo) return;
+
+        lightboxPhotoNumber = photo.number;
+        selectPhoto(photo.number);
+
+        const modal = document.getElementById('lightbox-modal');
+        const img = document.getElementById('lightbox-img');
+        const title = document.getElementById('lightbox-title');
+        const meta = document.getElementById('lightbox-meta');
+        const dlBtn = document.getElementById('lightbox-download');
+
+        img.src = photo.src;
+        img.alt = photo.title;
+        title.textContent = `#${photo.number} — ${photo.title}`;
+        meta.textContent = `${photo.meta} • ${photo.number} z ${photos.length}`;
+        dlBtn.href = photo.src;
+        dlBtn.setAttribute('download', photo.dl);
+
+        document.getElementById('lightbox-prev').disabled = photo.number <= 1;
+        document.getElementById('lightbox-next').disabled = photo.number >= photos.length;
+
+        modal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+        const modal = document.getElementById('lightbox-modal');
+        modal.classList.remove('open');
+        lightboxPhotoNumber = null;
+        document.body.style.overflow = '';
+    }
+
+    function handleLightboxBackdropClick(event) {
+        if (event.target.id === 'lightbox-modal') {
+            closeLightbox();
+        }
+    }
+
+    function stepLightbox(delta) {
+        if (lightboxPhotoNumber === null) return;
+        const nextNum = Math.min(Math.max(1, lightboxPhotoNumber + delta), photos.length);
+        if (nextNum !== lightboxPhotoNumber) {
+            openLightbox(nextNum);
+        }
+    }
+
+    document.addEventListener('keydown', (event) => {
+        if (lightboxPhotoNumber === null) return;
+        if (event.key === 'Escape') {
+            closeLightbox();
+        } else if (event.key === 'ArrowLeft') {
+            stepLightbox(-1);
+        } else if (event.key === 'ArrowRight') {
+            stepLightbox(1);
+        }
+    });
 
     updateClock();
     setInterval(updateClock, 1000);
